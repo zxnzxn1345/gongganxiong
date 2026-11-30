@@ -277,25 +277,20 @@ python3 -m py_compile $DIR/bear_server.py && echo "   程序放好了"
 chown -R gongganxiong: $DATA
 
 echo "== 2/5 生成配置"
-if [ ! -f $CFG/config.json ]; then
+if ! python3 -c "import json,sys;json.load(open(sys.argv[1]))" $CFG/config.json 2>/dev/null; then
   BT=$(head -c 18 /dev/urandom | base64 | tr -d '/+=' | cut -c1-24)
   MT=$(head -c 18 /dev/urandom | base64 | tr -d '/+=' | cut -c1-24)
   read -r -p "手机 Orbis 的 token(粘贴后回车，暂时没有就直接回车): " OT
-  cat > $CFG/config.json <<EOF
-{
-  "listen_host": "0.0.0.0",
-  "listen_port": $PORT,
-  "bear_token": "$BT",
-  "mcp_token": "$MT",
-  "orbis_base": "http://127.0.0.1:2222",
-  "orbis_token": "$OT",
-  "tz_offset_hours": 8,
-  "quiet_start": "23:00",
-  "quiet_end": "07:00",
-  "data_dir": "$DATA",
-  "firmware_url": ""
-}
-EOF
+  # 11-30 买家粘的 token 把拼出来的 json 弄坏了(多半带了回车符) → 改用 python 写，什么字符都不怕
+  OT="$OT" BT="$BT" MT="$MT" PORT="$PORT" DATA="$DATA" python3 - "$CFG/config.json" <<'PY'
+import json, os, sys
+c = {"listen_host": "0.0.0.0", "listen_port": int(os.environ["PORT"]),
+     "bear_token": os.environ["BT"], "mcp_token": os.environ["MT"],
+     "orbis_base": "http://127.0.0.1:2222", "orbis_token": os.environ["OT"].strip(),
+     "tz_offset_hours": 8, "quiet_start": "23:00", "quiet_end": "07:00",
+     "data_dir": os.environ["DATA"], "firmware_url": ""}
+json.dump(c, open(sys.argv[1], "w"), indent=2)
+PY
   chmod 640 $CFG/config.json; chgrp gongganxiong $CFG/config.json
 else
   echo "   配置已存在，不覆盖：$CFG/config.json"
