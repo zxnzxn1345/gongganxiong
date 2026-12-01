@@ -42,7 +42,11 @@ for i in $(seq 1 6); do
   sleep 5
 done
 echo
-if [ -n "$R" ]; then
+if echo "$R" | grep -q -E 'unauthorized|"code": *40[13]'; then
+  echo "隧道通了，但 token 不对(Orbis 回 401)。"
+  echo "去手机 Orbis 触摸哨兵那页，把 token 整串重新复制(很长，别只复制一截)，再跑一次：sudo bash link.sh"
+  echo "Orbis 回的： $R"
+elif [ -n "$R" ]; then
   echo "================ 通了 ================"
   echo "Orbis 哨兵回的： $R"
   echo "现在抱熊满 5 秒(23:00~07:00 只记录不叫醒)，手机上应该弹通知卡。"
